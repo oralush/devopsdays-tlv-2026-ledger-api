@@ -135,3 +135,43 @@ test_allow_dev_without_scan if {
 		"evidence": [good_build_identity, good_unit_test],
 	}
 }
+
+# --- PROD: release-approval rules ---
+
+good_release_approval := {
+	"kind": "release-approval",
+	"verified": true,
+	"signer": "test",
+	"predicate": {"approver": "Rita Release-Manager", "role": "Release Manager", "ticket": "CHG0012345"},
+}
+
+test_deny_prod_no_approval if {
+	deny["no verified release-approval evidence"] with input as {
+		"stage": "PROD",
+		"expected_tree": "abc123",
+		"evidence": [good_build_identity, good_unit_test, good_security_scan],
+	}
+}
+
+test_deny_prod_wrong_role if {
+	d := deny with input as {
+		"stage": "PROD",
+		"expected_tree": "abc123",
+		"evidence": [good_build_identity, good_unit_test, good_security_scan, {
+			"kind": "release-approval",
+			"verified": true,
+			"signer": "test",
+			"predicate": {"approver": "Dev Dan", "role": "Developer", "ticket": "CHG0099"},
+		}],
+	}
+	some msg in d
+	startswith(msg, "no release-approval by a Release Manager")
+}
+
+test_allow_prod_with_release_manager if {
+	allow with input as {
+		"stage": "PROD",
+		"expected_tree": "abc123",
+		"evidence": [good_build_identity, good_unit_test, good_security_scan, good_release_approval],
+	}
+}
